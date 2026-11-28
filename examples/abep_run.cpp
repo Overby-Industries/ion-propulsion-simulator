@@ -392,17 +392,31 @@ int run_program(int argc, char** argv, bool double_click, bool& viewer_started) 
         const abep::AtmosphereChoice atmosphere = abep::atmosphere_choice(settings.atmosphere);
         const abep::FullRun result = abep::simulate(settings);
         if (atmosphere != abep::AtmosphereChoice::Standard1976) std::printf("atmosphere: %s\n", abep::atmosphere_name(atmosphere));
+        if (settings.apogee_altitude_km > 0.0) {
+            std::printf("orbit: perigee %.6g km, apogee %.6g km, argument of perigee %.6g deg\n", settings.altitude_km,
+                        settings.apogee_altitude_km, settings.arg_perigee_deg);
+        }
         abep::write_run_files(result, out_dir);
 
         const abep::MissionResult& mission = result.run;
         std::printf("run: %.0f s, ended: %s, %zu orbits, %zu samples, thrust duty %.3f\n", mission.elapsed_s,
                     abep::end_reason_name(mission.end_reason), mission.orbits.size(), mission.samples.size(), mission.thrust_duty());
-        if (result.decay.decayed) {
-            std::printf("with the thruster off the satellite is down to %.0f km after %.1f days\n",
-                        abep::units::m_to_km(result.decay.final_altitude_m), result.decay.time_s / 86400.0);
+        const double decay_days = result.decay.time_s / 86400.0;
+        const double decay_end_km = abep::units::m_to_km(result.decay.final_altitude_m);
+        char decay_years[32] = "";  // past two years, the years say more than the days
+        if (decay_days >= 730.0) {
+            std::snprintf(decay_years, sizeof decay_years, " (%.1f years)", result.decay.time_s / abep::kSecondsPerYear);
+        }
+        if (result.decay.above_table) {
+            std::printf("with the thruster off the satellite is above the density table at %.0f km after %.1f days%s: the model has "
+                        "no air there, so it gives no decay time\n",
+                        decay_end_km, decay_days, decay_years);
+        } else if (result.decay.decayed) {
+            std::printf("with the thruster off the satellite is down to %.0f km after %.1f days%s\n", decay_end_km, decay_days,
+                        decay_years);
         } else {
-            std::printf("with the thruster off the satellite is still at %.0f km after %.1f days (the longest simulated)\n",
-                        abep::units::m_to_km(result.decay.final_altitude_m), result.decay.time_s / 86400.0);
+            std::printf("with the thruster off the satellite is still at %.0f km after %.1f days%s (the longest simulated)\n",
+                        decay_end_km, decay_days, decay_years);
         }
         if (!result.have_hold) {
             std::printf("power to hold the altitude: not computed (%s)\n", result.hold_note.c_str());

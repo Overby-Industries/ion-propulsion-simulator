@@ -759,7 +759,12 @@ func info_text() -> String:
 		lines.append("[color=#8d9bb5]the whole run (summary.csv)[/color]")
 		lines.append("thrust duty  %.3f" % float(s["thrust_duty"]))
 		if s.has("decay_time_days"):
-			lines.append("decay with the thruster off  %.1f days" % float(s["decay_time_days"]))
+			if s.get("decay_above_table", "0") == "1":
+				lines.append("decay with the thruster off  none: above the model's air")
+			elif s.get("decayed", "1") == "0":
+				lines.append("decay with the thruster off  not in %.0f days" % float(s["decay_time_days"]))
+			else:
+				lines.append("decay with the thruster off  %.1f days" % float(s["decay_time_days"]))
 		if s.get("hold_status", "") == "Holds":
 			lines.append("power to hold the altitude  %.0f W (array %.0f W)" % [float(s["hold_power_w"]), float(s["hold_array_power_w"])])
 		elif s.has("hold_status"):

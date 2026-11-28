@@ -42,8 +42,8 @@ func _run() -> void:
 	var help := []
 	OS.execute(abep_run, PackedStringArray(["--help"]), help, true)
 	var table := RunPanel.parse_help(str(help[0]))
-	check(table.size() >= 37, "the help lists the settings (%d)" % table.size())
-	check(table[0]["key"] == "altitude_km" and table[0]["default"] == "250" and table[0]["meaning"].begins_with("circular orbit"), "the first is altitude_km = 250")
+	check(table.size() >= 39, "the help lists the settings (%d)" % table.size())
+	check(table[0]["key"] == "altitude_km" and table[0]["default"] == "250" and table[0]["meaning"].begins_with("orbit altitude"), "the first is altitude_km = 250")
 	check(RunPanel.parse_help("usage: x\n  a = 1   one\n    b = 2   not a setting line\n  c = 3.5   three\r\nnot a line\n").size() == 2, "only lines of the form '  name = default   meaning' are settings")
 	check(RunPanel.find_abep_run() == abep_run, "find_abep_run gives the program that ABEP_RUN names")
 	OS.set_environment("ABEP_RUN", "does/not/exist")

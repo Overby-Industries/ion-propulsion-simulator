@@ -25,8 +25,12 @@
 namespace abep {
 
 struct RunSettings {
-    // The orbit: circular, with the Sun fixed along +x, so the beta angle follows from the inclination and the node.
+    // The orbit: circular unless an apogee is given, with the Sun fixed along +x, so the beta angle follows from the
+    // inclination and the node. An eccentric orbit starts at its perigee, at altitude_km, and may climb above the density
+    // table, which then thins out exponentially above its top (DensityTable::with_exponential_tail).
     double altitude_km = 250.0;
+    double apogee_altitude_km = 0.0;  // 0: circular
+    double arg_perigee_deg = 0.0;     // of an eccentric orbit
     double inclination_deg = 51.6;
     double raan_deg = 30.0;
     // The satellite.
@@ -81,7 +85,9 @@ struct SettingInfo {
 // Every setting, in the order they are listed in the documentation.
 inline const std::vector<SettingInfo>& setting_table() {
     static const std::vector<SettingInfo> table = {
-        {"altitude_km", &RunSettings::altitude_km, "circular orbit, altitude above the equatorial radius, km"},
+        {"altitude_km", &RunSettings::altitude_km, "orbit altitude above the equatorial radius, km (the perigee's, with an apogee)"},
+        {"apogee_altitude_km", &RunSettings::apogee_altitude_km, "0: circular; else an eccentric orbit's apogee altitude, km (the air above the table thins out)"},
+        {"arg_perigee_deg", &RunSettings::arg_perigee_deg, "argument of perigee of an eccentric orbit, deg (the run starts at perigee)"},
         {"inclination_deg", &RunSettings::inclination_deg, "orbit inclination, deg"},
         {"raan_deg", &RunSettings::raan_deg, "right ascension of the ascending node, deg (the Sun is along +x)"},
         {"mass_kg", &RunSettings::mass_kg, "satellite mass, kg"},
@@ -175,8 +181,17 @@ inline Mission make_mission(const RunSettings& s) {
     }
 
     Scenario& sc = m.scenario;
-    sc.initial = circular_orbit_state(units::km_to_m(s.altitude_km), units::deg_to_rad(s.inclination_deg),
-                                      units::deg_to_rad(s.raan_deg), 0.0);
+    if (s.apogee_altitude_km == 0.0) {
+        sc.initial = circular_orbit_state(units::km_to_m(s.altitude_km), units::deg_to_rad(s.inclination_deg),
+                                          units::deg_to_rad(s.raan_deg), 0.0);
+    } else {
+        if (!(std::isfinite(s.apogee_altitude_km) && s.apogee_altitude_km >= s.altitude_km)) {
+            throw std::invalid_argument("setting 'apogee_altitude_km' must be 0 (a circular orbit) or at least altitude_km, the perigee");
+        }
+        sc.initial = eccentric_orbit_state(units::km_to_m(s.altitude_km), units::km_to_m(s.apogee_altitude_km),
+                                           units::deg_to_rad(s.inclination_deg), units::deg_to_rad(s.raan_deg),
+                                           units::deg_to_rad(s.arg_perigee_deg));
+    }
     sc.sun_unit = sun_direction_from_ra_dec(0.0, 0.0);
     sc.duration_s = 86400.0 * s.duration_days;
     sc.step_s = s.step_s;

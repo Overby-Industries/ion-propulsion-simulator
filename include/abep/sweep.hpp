@@ -144,9 +144,10 @@ inline RunSettings sweep_point(const RunSettings& base, const std::vector<SweepA
 // The columns that follow the swept settings in a sweep's CSV: rows of summary.csv (docs/OUTPUT.md), written as that file writes
 // them. A column is empty where the run has no such row (no hold power if the satellite leaves the density table within an orbit).
 inline const std::vector<std::string>& sweep_output_keys() {
-    static const std::vector<std::string> keys = {"end_reason",      "thrust_duty",          "final_altitude_km",
-                                                  "decayed",         "decay_time_days",      "hold_status",
-                                                  "hold_power_w",    "hold_mean_drag_n",     "hold_mean_intake_limit_n",
+    static const std::vector<std::string> keys = {"end_reason",         "thrust_duty",       "final_altitude_km",
+                                                  "decayed",            "decay_time_days",   "decay_time_years",
+                                                  "decay_above_table",  "hold_status",       "hold_power_w",
+                                                  "hold_mean_drag_n",   "hold_mean_intake_limit_n",
                                                   "hold_array_power_w"};
     return keys;
 }

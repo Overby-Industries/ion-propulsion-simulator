@@ -235,6 +235,6 @@ expect_equal("${help_CODE}" 0 "--help")
 expect_contains("${help_OUT}" "--ask" "--help")
 expect_contains("${help_OUT}" "--view" "--help")
 expect_contains("${help_OUT}" "ABEP_VIEWER" "--help")
-expect_contains("${help_OUT}" "  altitude_km = 250   circular orbit" "--help")
+expect_contains("${help_OUT}" "  altitude_km = 250   orbit altitude above the equatorial radius" "--help")
 
 message(STATUS "abep_run_ask: all checks passed")

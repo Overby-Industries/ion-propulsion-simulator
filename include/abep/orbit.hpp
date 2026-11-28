@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 #include "abep/constants.hpp"
 #include "abep/units.hpp"
@@ -90,6 +91,27 @@ inline State circular_orbit_state(double altitude_m, double inclination_rad, dou
     const double c = std::cos(arg_lat_rad);
     const double s = std::sin(arg_lat_rad);
     return {radius * (c * node + s * ahead), speed * (c * ahead - s * node)};
+}
+
+// State at the perigee of an orbit given by the altitudes of its perigee and apogee above the equatorial radius, m. The
+// argument of perigee is the angle from the ascending node, along the orbit, to the perigee. The speed is the two-body
+// vis-viva speed there. An apogee equal to the perigee gives circular_orbit_state() at that argument of latitude, bit for
+// bit. Throws std::invalid_argument for an apogee below the perigee.
+inline State eccentric_orbit_state(double perigee_altitude_m, double apogee_altitude_m, double inclination_rad,
+                                   double raan_rad = 0.0, double arg_perigee_rad = 0.0) {
+    if (!(apogee_altitude_m >= perigee_altitude_m)) {
+        throw std::invalid_argument("the apogee cannot be below the perigee");
+    }
+    const double rp = constants::kEarthEquatorialRadius + perigee_altitude_m;
+    const double ra = constants::kEarthEquatorialRadius + apogee_altitude_m;
+    const double a = 0.5 * (rp + ra);
+    const double speed = std::sqrt(constants::kEarthGM / rp * (ra / a));  // ra / a is exactly 1 on a circle
+    const Vec3 node{std::cos(raan_rad), std::sin(raan_rad), 0.0};
+    const Vec3 ahead{-std::sin(raan_rad) * std::cos(inclination_rad),
+                     std::cos(raan_rad) * std::cos(inclination_rad), std::sin(inclination_rad)};
+    const double c = std::cos(arg_perigee_rad);
+    const double s = std::sin(arg_perigee_rad);
+    return {rp * (c * node + s * ahead), speed * (c * ahead - s * node)};
 }
 
 // Altitude above the WGS 84 ellipsoid, measured along the geocentric radius, m.

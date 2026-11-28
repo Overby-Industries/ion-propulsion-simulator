@@ -129,7 +129,9 @@ inline std::vector<KeyValue> decay_rows(const DecayResult& d, int digits = 17) {
     return {{"decayed", d.decayed ? "1" : "0"},
             {"decay_time_s", num(d.time_s)},
             {"decay_time_days", num(d.time_s / 86400.0)},
-            {"decay_final_altitude_km", num(units::m_to_km(d.final_altitude_m))}};
+            {"decay_time_years", num(d.time_s / kSecondsPerYear)},
+            {"decay_final_altitude_km", num(units::m_to_km(d.final_altitude_m))},
+            {"decay_above_table", d.above_table ? "1" : "0"}};
 }
 
 inline std::vector<KeyValue> hold_rows(const HoldResult& h, int digits = 17) {
