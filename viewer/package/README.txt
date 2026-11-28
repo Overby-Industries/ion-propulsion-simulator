@@ -44,6 +44,15 @@ TRY IT
    lists every setting. In the viewer, the Open... button plays any
    samples.csv.
 
+3. How long would an orbit last with nothing holding it? Every run also flies
+   the satellite with the thruster off and says how long it takes to come down,
+   looking up to 10 years ahead (decay_max_years). An eccentric orbit takes its
+   apogee too; altitude_km is then the perigee. For example, down to 120 km:
+       abep_run.exe altitude_km=300 apogee_altitude_km=1200 mass_kg=150 atmosphere=1 decay_altitude_km=120 decay_max_years=25 duration_days=0.01
+   Such a time is a sensitivity, not a forecast: one fixed atmosphere for the
+   whole life, an assumed shape and drag coefficient. docs/LIFETIME.md at the
+   address above says how far to trust it.
+
 
 WHAT TO KEEP IN MIND
 

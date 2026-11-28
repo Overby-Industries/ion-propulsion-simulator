@@ -10,11 +10,11 @@ The question this simulator exists for, how much electrical power an air-breathi
 abep_sweep altitude_km=160:300:8 thrust_density_mn_per_kw=10,12,14 out=hold_power.csv
 ```
 
-A setting given one number is fixed for the whole sweep, as in `abep_run` (`mass_kg=150`). A setting given `start:stop:count` takes `count` values equally spaced from `start` to `stop`, both included (`altitude_km=160:300:8` is 160, 180, ... 300; a count of 1 is just `start`). A setting given a list takes those values (`thrust_density_mn_per_kw=10,12,14`). The grid is every combination, the last swept setting changing fastest, so the order of the rows is fixed. `abep_sweep --help` lists the settings, which are the 37 of `abep_run` ([OUTPUT.md](OUTPUT.md)). Without `out=` the table goes to the standard output (on Windows, in text mode, with CR LF line ends; a file written with `out=` has line feeds only).
+A setting given one number is fixed for the whole sweep, as in `abep_run` (`mass_kg=150`). A setting given `start:stop:count` takes `count` values equally spaced from `start` to `stop`, both included (`altitude_km=160:300:8` is 160, 180, ... 300; a count of 1 is just `start`). A setting given a list takes those values (`thrust_density_mn_per_kw=10,12,14`). The grid is every combination, the last swept setting changing fastest, so the order of the rows is fixed. `abep_sweep --help` lists the settings, which are the 39 of `abep_run` ([OUTPUT.md](OUTPUT.md)). Orbits can be eccentric (`apogee_altitude_km`), so a sweep over perigee, apogee, mass, area and atmosphere is a table of lifetimes ([LIFETIME.md](LIFETIME.md)). Without `out=` the table goes to the standard output (on Windows, in text mode, with CR LF line ends; a file written with `out=` has line feeds only).
 
 At most 100,000 points; a sweep with more is refused before it starts. Every point's settings are checked before the first run, so a point that makes no sense (a capture efficiency of 1.5) is found at once, and the error names the point and its values. Each row is written and flushed as it is made, so a long sweep can be watched in the file.
 
-**The time to decay is part of every point.** It is the run that takes the time: the thruster is switched off and the satellite is flown down to the edge of the density table, which takes about a day at 200 km, six days at 250 km, and weeks to years higher up. `decay_max_years=0.5` ends that run at half a year; the row then says `decayed` 0 and `decay_time_days` is the length simulated. For a sweep of the hold power alone, a small `duration_days` and `decay_max_years` make it fast.
+**The time to decay is part of every point.** It is the run that takes the time: the thruster is switched off and the satellite is flown down to the edge of the density table, which takes about a day at 200 km, six days at 250 km, and weeks to years higher up. `decay_max_years=0.5` ends that run at half a year; the row then says `decayed` 0 and `decay_time_days` is the length simulated. A satellite above the density table says `decayed` 0 and `decay_above_table` 1, and its time says nothing about its life. For a sweep of the hold power alone, a small `duration_days` and `decay_max_years` make it fast.
 
 ## The table
 
@@ -25,7 +25,8 @@ The first columns are the swept settings, in the order given, in the units of `a
 | `end_reason` | why the mission run ended: `Completed`, or the altitude left the density table |
 | `thrust_duty` | the share of the run spent thrusting |
 | `final_altitude_km` | the altitude at the end of the mission run |
-| `decayed`, `decay_time_days` | whether the satellite, with the thruster off, reached the decay altitude within `decay_max_years`, and the time that took (or the time simulated) |
+| `decayed`, `decay_time_days`, `decay_time_years` | whether the satellite, with the thruster off, reached the decay altitude within `decay_max_years`, and the time that took (or the time simulated), in days and in years of 365.25 days |
+| `decay_above_table` | 1 if the satellite was above the density table's top, where the model has no air: not decayed, and no decay time |
 | `hold_status` | `Holds` if some thruster power cancels the orbit-averaged drag, `IntakeLimited` if the intake cannot collect enough air at any power |
 | `hold_power_w` | the thruster's electrical power, thrusting all the time, that makes the thrust over one orbit equal the drag over it (`inf` if `IntakeLimited`) |
 | `hold_mean_drag_n`, `hold_mean_intake_limit_n` | the drag, and the most thrust the intake can support, averaged over one orbit |
