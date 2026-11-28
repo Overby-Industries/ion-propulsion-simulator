@@ -51,6 +51,8 @@ abep_run duration_days=1 sample_every=12 out=viewer/sample
 
 ## Running your own mission
 
+![The Run window after a run of a 150 kg satellite at 300 km: its fields, and abep_run's own summary of the run, which is also in the panel at the top left](../docs/orbit_view_run.jpg)
+
 **Run...** opens a window (drag it where you like) with the settings that people change first: the orbit altitude, the satellite mass, the frontal area, the thrust per electrical power, the atmosphere (the 1976 standard, or ECSS's low, moderate or high solar activity) and the length of the run. The fields start at `abep_run`'s own defaults, which the window reads from `abep_run --help`, so that they cannot differ from them. **More settings...** takes any other setting as `name=value`, one to a line, and **List all the settings** shows them. **Run** starts `abep_run` with the numbers and, when it is done, plays the run from its start, with its summary in the panel at the top left; the window shows `abep_run`'s own summary lines, or its own words when it refuses a setting. **Stop** ends a run that is going: a high orbit takes several seconds, because `abep_run` flies it for up to ten years to see whether it decays. The files of the last run are in the viewer's user folder (**Show the files** opens it), and every run replaces them.
 
 `abep_run` is the program that the environment variable `ABEP_RUN` names, or `abep_run(.exe)` next to the viewer (as in the Windows download), or the one in `build/` of this repository. The viewer starts it as a process of its own, so that the view keeps turning while it works, and tells it never to wait for Enter. The same can be done from the command line, which is also how the release script tests the download:

@@ -52,8 +52,7 @@ func _run() -> void:
 				panel.set_field("altitude_km", "800")
 				panel.start_run()
 				await create_timer(4.5).timeout
-			_:                 # a finished run
-				panel.set_extra_text("decay_max_years=0.02")
+			_:                 # a finished run, with abep_run's own defaults but for the two numbers above
 				panel.start_run()
 				await panel.finished
 				view.playing = false
