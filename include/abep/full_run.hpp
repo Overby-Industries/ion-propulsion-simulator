@@ -92,7 +92,7 @@ inline FullRun simulate(const RunSettings& settings, const DensityTable& atmosph
                               settings.decay_max_years * kSecondsPerYear);
     if (settings.apogee_altitude_km > 0.0 && settings.apogee_altitude_km > settings.altitude_km) {
         // One power held round an eccentric orbit would not keep its shape: drag acts mostly at the perigee.
-        out.hold_note = "the power to hold the altitude is computed for a circular orbit only, and this one is eccentric";
+        out.hold_note = "it is computed for a circular orbit only, and this one is eccentric";
     } else {
         try {
             out.hold = power_to_hold_altitude(sat, sc, atmosphere);
