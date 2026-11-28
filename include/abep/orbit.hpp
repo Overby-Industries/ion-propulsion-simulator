@@ -95,8 +95,8 @@ inline State circular_orbit_state(double altitude_m, double inclination_rad, dou
 
 // State at the perigee of an orbit given by the altitudes of its perigee and apogee above the equatorial radius, m. The
 // argument of perigee is the angle from the ascending node, along the orbit, to the perigee. The speed is the two-body
-// vis-viva speed there. An apogee equal to the perigee gives circular_orbit_state() at that argument of latitude, bit for
-// bit. Throws std::invalid_argument for an apogee below the perigee.
+// vis-viva speed there. With an apogee equal to the perigee this is the state of circular_orbit_state() at that argument of
+// latitude, from the same arithmetic. Throws std::invalid_argument for an apogee below the perigee.
 inline State eccentric_orbit_state(double perigee_altitude_m, double apogee_altitude_m, double inclination_rad,
                                    double raan_rad = 0.0, double arg_perigee_rad = 0.0) {
     if (!(apogee_altitude_m >= perigee_altitude_m)) {

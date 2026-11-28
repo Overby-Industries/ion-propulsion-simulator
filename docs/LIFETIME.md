@@ -1,6 +1,6 @@
 # Orbital lifetime
 
-How long an object in low Earth orbit stays up with nothing holding it, if the air is as thick as a chosen profile says. It is the question the [space-reclamation](https://github.com/Overby-Industries/space-reclamation) work starts from: which objects come down by themselves, and how soon, and so which are worth a reclamation craft's push. It was added in version 0.2.0.
+How long an object in low Earth orbit stays up with nothing holding it, if the air is as thick as a chosen profile says. It is the question the [space-reclamation](https://github.com/Overby-Industries/space-reclamation) work starts from: which objects come down by themselves, and how soon, and so which are worth a reclamation craft's push. Its `tools/lifetime.py` runs this model over the entries of its debris registry. It was added in version 0.2.0.
 
 **A lifetime here is a sensitivity, not a forecast.** One fixed atmosphere is flown for the whole life, and the object's cross-section and drag coefficient are assumptions. Give a bracket, the low and a high profile, and read [How far to trust it](#how-far-to-trust-it) before quoting a number.
 

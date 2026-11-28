@@ -2,13 +2,13 @@
 
 What changed in each release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Before 1.0 the settings, the CSV columns and the C++ interfaces may change in any release.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-11-28)
 
 Module two: the atmosphere at low, moderate and high solar activity, so that an answer can be a bracket and not one number, and orbital lifetimes, the time an orbit lasts with nothing holding it.
 
 ### Added
 
-- **Orbital lifetimes** ([LIFETIME.md](docs/LIFETIME.md)). Two new settings make an orbit eccentric: `apogee_altitude_km` and `arg_perigee_deg`; the run starts at the perigee. An eccentric run flies its atmosphere with an exponential tail above the table's top. The summary and the sweeps give the lifetime in years too. Checked against King-Hele's integrals and an independent orbit-averaged estimate (`tools/verification/lifetime_orbit_average.py`) to 0.05% or better, with the time step measured (10 s; 30 s and longer lose years of a long life). Of two historical satellites, Explorer 1's life lies inside the model's bracket and Sputnik 1's does not (finding 32).
+- **Orbital lifetimes** ([LIFETIME.md](docs/LIFETIME.md)). Two new settings make an orbit eccentric: `apogee_altitude_km` and `arg_perigee_deg`; the run starts at the perigee. An eccentric run flies its atmosphere with an exponential tail above the table's top. The summary and the sweeps give the lifetime in years too. Checked against King-Hele's integrals and an independent orbit-averaged estimate (`tools/verification/lifetime_orbit_average.py`) to 0.05% or better, with the time step measured (10 s; at 30 s a 10-year life comes out two months short, at 60 s three and a half years). Of two historical satellites, Explorer 1's life lies inside the model's bracket and Sputnik 1's does not (finding 32).
 - Validation cases 36 to 45 and findings 31 to 33 ([VALIDATION.md](docs/VALIDATION.md)).
 - **Four solar-activity atmospheres** from ECSS-E-ST-10-04C Annex G (the JB-2006 total density, 100 to 900 km, for low, moderate, high long-term and high short-term activity), chosen with the new `atmosphere` setting: 0 is the 1976 standard, the default, and 1 to 4 are the new ones. With the two orbit settings above there are 39 settings now. The data are in `data/ecss_e_st_10_04c_*.txt`, `tools/ecss_table.py` checks them and generates the header, and [ATMOSPHERE.md](docs/ATMOSPHERE.md) says where they come from and what they cannot tell you.
 - **A monotone cubic interpolation** option for `DensityTable`, used by the 20 km rows of the new tables. The 1976 table keeps its log-linear rule, so every earlier result is unchanged.
@@ -27,6 +27,12 @@ Module two: the atmosphere at low, moderate and high solar activity, so that an 
 - `summary.csv` has two new rows, `decay_time_years` and `decay_above_table`, and `abep_sweep` two new columns of the same names.
 - `abep_run.exe`, started by a double-click on Windows, asks its questions (`--ask`, above) and waits for Enter before its console window closes (the window used to flash by); from a command prompt or a script it neither asks nor waits, as before.
 - `simulate(settings)` takes the atmosphere from the setting; `simulate(settings, table)` is as it was. `abep_run` names the atmosphere in its first line when it is not the default.
+
+### Checked
+
+- 6,714 automated checks and 12 `ctest` tests (11 without the Python module). The final tree is built 50 ways, with GCC 16.2, GCC 13.4, Clang 21.1 and MSVC (`/W4`), with no warnings (finding 33).
+- 34 defects injected one at a time into the lifetime code, all caught after one test was made sharper; the 30 of the atmosphere code were caught too (finding 30).
+- The orbit view's three tests, 182 checks, run by hand with Godot 4.6.3.
 
 ### Known limits
 

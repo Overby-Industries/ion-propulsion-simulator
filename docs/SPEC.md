@@ -40,7 +40,7 @@ SI internally. The unit shown is how the value is usually quoted and accepted.
 
 Results are written as CSV: the columns, the two summary definitions and the command-line program are in [OUTPUT.md](OUTPUT.md). The Python bindings (pybind11) for plotting return the same results as lists, with no plotting library needed. An optional orbit view in Godot, [`viewer/`](../viewer/README.md), plays the CSV files back as a picture; it computes nothing of its own. A second program, `abep_sweep`, runs the mission over a grid of settings and writes one row of results per point ([SWEEPS.md](SWEEPS.md)); the limits of the model are in [LIMITATIONS.md](LIMITATIONS.md).
 
-## Method (v0.1)
+## Method
 
 - **Frame and units.** Earth-centred inertial, SI. Gravity is a point mass plus the J2 term, which carries Earth's oblateness; no higher harmonics, no third bodies, no solar radiation pressure.
 - **Integration.** Fixed-step RK4. Deterministic: no adaptive steps, no random numbers, no fast-math.
@@ -51,7 +51,7 @@ Results are written as CSV: the columns, the two summary definitions and the com
 - **Power.** Sunlight and eclipse from a cylindrical Earth shadow (no penumbra), with the Sun direction fixed in the inertial frame; a solar array given as a power, or as an area and an efficiency, with `S` = 1361 W/m^2; an ideal battery; and the orbit-averaged thruster duty from the energy budget.
 - **Modes.** A deterministic state machine (SAFE, CHARGE, COAST, THRUST, FAULT) driven by power (battery charge and sunlight), density and thermal flags, and an external fault flag. At most one transition per control step; the thresholds are operating policy, not physics, and the thermal node behind the thermal flag has no sourced numbers. The rules, the thresholds and what the mission run does with them are in [FLIGHT_MODES.md](FLIGHT_MODES.md).
 
-## Not in scope for v0.1
+## Not in scope
 
 Attitude dynamics. Plasma or thruster physics. Density variation with solar and geomagnetic activity, which moves density at orbital altitude by about an order of magnitude or more, so absolute decay times are only indicative (four fixed profiles for it were added after v0.1: [ATMOSPHERE.md](ATMOSPHERE.md)). Eccentric-orbit validation (eccentric orbits and lifetimes came in 0.2.0: [LIFETIME.md](LIFETIME.md)). Anything that needs an ephemeris: the Sun does not move over a run. The penumbra. Ram drag of the collected air as a separate term.
 
