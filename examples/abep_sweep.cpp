@@ -5,10 +5,10 @@
 //
 // The settings are those of abep_run (include/abep/run_config.hpp). A setting given one number is fixed for the whole sweep; a
 // setting given start:stop:count (count values from start to stop, both ends included) or a list v1,v2,... is swept. The grid is
-// every combination, the last swept setting changing fastest. Each point is one run in the 1976 standard atmosphere, as abep_run
-// does it, and its row has the swept values and the main results of that run's summary.csv. The rows go to FILE, or to the standard
-// output without out=. The columns are in docs/SWEEPS.md. The defaults are illustrative, not data about any real satellite or
-// thruster.
+// every combination, the last swept setting changing fastest. Each point is one run, as abep_run does it, in the atmosphere that
+// its `atmosphere` setting names, and its row has the swept values and the main results of that run's summary.csv. The rows go to
+// FILE, or to the standard output without out=. The columns are in docs/SWEEPS.md. The defaults are illustrative, not data about
+// any real satellite or thruster.
 
 #include <cstddef>
 #include <cstdio>

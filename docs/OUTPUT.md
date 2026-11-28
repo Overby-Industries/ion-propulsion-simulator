@@ -34,11 +34,13 @@ When the run is done, `abep_run` offers to show it in the orbit view ([`viewer/`
 
 ### The settings
 
-All are numbers; an on/off setting is 0 or 1. They are the fields of `RunSettings` in `include/abep/run_config.hpp`, which builds the `Satellite`, the `Scenario` and the `ControllerConfig` that `run_mission()` takes. The orbit is circular, with the Sun fixed along +x, so the beta angle follows from the inclination and the node. The defaults of the thresholds are the state machine's own ([FLIGHT_MODES.md](FLIGHT_MODES.md)); the thermal node is off unless a heat capacity is given, because its numbers have no source.
+All are numbers; an on/off setting is 0 or 1. They are the fields of `RunSettings` in `include/abep/run_config.hpp`, which builds the `Satellite`, the `Scenario` and the `ControllerConfig` that `run_mission()` takes. The orbit is circular unless `apogee_altitude_km` is set, which makes it eccentric, starting at its perigee ([LIFETIME.md](LIFETIME.md)); the Sun is fixed along +x, so the beta angle follows from the inclination and the node. The defaults of the thresholds are the state machine's own ([FLIGHT_MODES.md](FLIGHT_MODES.md)); the thermal node is off unless a heat capacity is given, because its numbers have no source.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `altitude_km` | 250 | circular orbit, altitude above the equatorial radius, km |
+| `altitude_km` | 250 | the orbit's altitude above the equatorial radius, km: the circle's, or the perigee's when `apogee_altitude_km` is set |
+| `apogee_altitude_km` | 0 | 0: a circular orbit; else the apogee's altitude, km, at least `altitude_km`. An eccentric run flies its atmosphere with an exponential tail above the table's top ([ATMOSPHERE.md](ATMOSPHERE.md)) |
+| `arg_perigee_deg` | 0 | argument of perigee of an eccentric orbit, deg; the run starts at the perigee |
 | `inclination_deg` | 51.6 | orbit inclination, deg |
 | `raan_deg` | 30 | right ascension of the ascending node, deg (the Sun is along +x) |
 | `mass_kg` | 100 | satellite mass, kg |
@@ -127,8 +129,8 @@ The books balance by construction: `generated_wh - load_wh - thruster_wh = batte
 | `thrust_duty` | the share of the run spent in THRUST |
 | `seconds_in_SAFE`, `seconds_in_CHARGE`, `seconds_in_COAST`, `seconds_in_THRUST`, `seconds_in_FAULT` | time in each mode |
 | `final_altitude_km`, `final_battery_wh`, `final_temperature_k` | where the run ended |
-| `decayed`, `decay_time_s`, `decay_time_days`, `decay_final_altitude_km` | the time to decay with the thruster off, below |
-| `hold_status`, `hold_power_w`, `hold_mean_drag_n`, `hold_mean_intake_limit_n`, `hold_sunlit_fraction`, `hold_array_power_w` | the power to hold the altitude, below. Left out if the satellite leaves the density table within one orbit |
+| `decayed`, `decay_time_s`, `decay_time_days`, `decay_time_years`, `decay_final_altitude_km`, `decay_above_table` | the time to decay with the thruster off, below (years of 365.25 days) |
+| `hold_status`, `hold_power_w`, `hold_mean_drag_n`, `hold_mean_intake_limit_n`, `hold_sunlit_fraction`, `hold_array_power_w` | the power to hold the altitude, below. Left out if the satellite leaves the density table within one orbit, and for an eccentric orbit |
 
 ## The two summary outputs
 
@@ -136,16 +138,16 @@ Both are in `include/abep/summary.hpp`, are built on `run_mission()` so they use
 
 ### Time to decay with the thruster off
 
-`time_to_decay(satellite, scenario, atmosphere, decay_altitude_m, max_duration_s)` propagates the scenario's initial orbit with the thruster off, with the scenario's step, J2 and rotating air, until the altitude above the ellipsoid falls below the decay altitude. It reports whether that happened (`decayed`), when (`time_s`), and the altitude it ended at. If the satellite is still above after `max_duration_s` (10 years by default) it says so: `decayed` is 0 and `time_s` is the longest time simulated.
+`time_to_decay(satellite, scenario, atmosphere, decay_altitude_m, max_duration_s)` propagates the scenario's initial orbit with the thruster off, with the scenario's step, J2 and rotating air, until the altitude above the ellipsoid falls below the decay altitude. It reports whether that happened (`decayed`), when (`time_s`), and the altitude it ended at. If the satellite is still above after `max_duration_s` (10 years by default) it says so: `decayed` is 0 and `time_s` is the longest time simulated. A satellite that is, or climbs, above the density table's top has not decayed and the model cannot say when it would: `decayed` is 0, `decay_above_table` is 1 and `time_s` is the time simulated until then. Before version 0.2.0 such a satellite was reported as decayed ([VALIDATION.md](VALIDATION.md), finding 31).
 
-- A decay altitude of 0, or one below the density table, means the table's lower edge, 100 km. The run has to stop there anyway: there is no density below it, and it is not invented.
+- A decay altitude of 0, or one below the density table, means the table's lower edge, 100 km. The run has to stop there anyway: there is no density below it, and it is not invented. For orbital lifetimes use `decay_altitude_km=120`, the lowest altitude at which ECSS's JB-2006 model is stated to be valid ([LIFETIME.md](LIFETIME.md)).
 - The time is found to within one step. The altitude is checked at the start of each step, which makes it late, and the run also stops, early, if a step's own stages reach below the table. At 100 km a satellite like the default one falls several km in a step, so `decay_final_altitude_km` can be that much above 100.
 - It is as good as the atmosphere. The table is one fixed profile for moderate solar activity; the density at orbital altitude varies by about an order of magnitude or more with solar and geomagnetic activity, and the decay time varies about as much. Read it as a sensitivity: what the time would be if the air were this thick. `atmosphere=1` to `4` run the same time in the low, moderate and high solar-activity profiles of ECSS-E-ST-10-04C ([ATMOSPHERE.md](ATMOSPHERE.md)): for the default satellite at 250 km it is 11.8 days in the low profile and 3.0 days in the high short-term one.
 - It agrees with the circular-orbit decay equation `da/dt = -(Cd A / m) rho sqrt(GM a)` integrated separately, to 0.084% for an exponential atmosphere from 200 km to 120 km ([VALIDATION.md](VALIDATION.md), case 19).
 
 ### Power to hold the altitude
 
-`power_to_hold_altitude(satellite, scenario, atmosphere)` is the electrical power of the thruster, thrusting all the time, that makes the thrust averaged over one orbit equal the drag averaged over the same orbit.
+`power_to_hold_altitude(satellite, scenario, atmosphere)` is the electrical power of the thruster, thrusting all the time, that makes the thrust averaged over one orbit equal the drag averaged over the same orbit. `abep_run` computes it for circular orbits only: drag on an eccentric orbit acts mostly at the perigee, and one power held all round would not keep the orbit's shape.
 
 1. The initial orbit is propagated for one two-body period with the thruster off (J2, rotating air and the scenario's step, as set), so that the density and the relative speed at each step are the mission run's own.
 2. The mean drag is the time average of `drag_n`. At each step the intake supports at most `cap = eta_c rho v_rel A_in c_e` of thrust (the thrust model's propellant limit); the thrust at power `P` is `min(tau P, cap)`.

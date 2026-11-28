@@ -49,14 +49,36 @@ public:
     }
 
     double min_altitude_m() const noexcept { return nodes_.front().altitude_m; }
-    double max_altitude_m() const noexcept { return nodes_.back().altitude_m; }
+    double max_altitude_m() const noexcept { return nodes_.back().altitude_m; }  // the top node, tail or not
     Interpolation interpolation() const noexcept { return interpolation_; }
+    // The scale height of the tail above the top node, m; 0 if there is none (see with_exponential_tail()).
+    double tail_scale_height_m() const noexcept { return tail_scale_height_m_; }
 
-    // Density at the given altitude. Throws std::out_of_range outside the table,
-    // including for NaN: a satellite that has left the range the model covers
-    // (reentry, say) should stop the run rather than get a made-up density.
+    // The same table with an exponential tail above its top node, where the density then falls with the scale height of the
+    // table's last interval: an assumption, for orbits whose apogee is above the table, where drag hardly acts. The real
+    // scale height grows with altitude, so the tail is thinner than the air high up. Throws std::invalid_argument if the
+    // density does not fall over the last interval.
+    DensityTable with_exponential_tail() const {
+        const Node& top = nodes_.back();
+        const Node& below = nodes_[nodes_.size() - 2];
+        if (!(top.density_kg_m3 < below.density_kg_m3)) {
+            throw std::invalid_argument("a tail needs a density that falls over the table's last interval");
+        }
+        DensityTable out = *this;
+        out.tail_scale_height_m_ =
+            (top.altitude_m - below.altitude_m) / std::log(below.density_kg_m3 / top.density_kg_m3);
+        return out;
+    }
+
+    // Density at the given altitude. Throws std::out_of_range outside the table
+    // (above the top only without a tail), including for NaN: a satellite that
+    // has left the range the model covers (reentry, say) should stop the run
+    // rather than get a made-up density.
     double density(double altitude_m) const {
         if (!(altitude_m >= min_altitude_m() && altitude_m <= max_altitude_m())) {
+            if (tail_scale_height_m_ > 0.0 && altitude_m > max_altitude_m()) {
+                return nodes_.back().density_kg_m3 * std::exp(-(altitude_m - max_altitude_m()) / tail_scale_height_m_);
+            }
             throw std::out_of_range("altitude is outside the density table");
         }
         const auto above = std::upper_bound(
@@ -123,6 +145,7 @@ private:
 
     std::vector<Node> nodes_;
     Interpolation interpolation_;
+    double tail_scale_height_m_ = 0.0;  // 0: no tail
     std::vector<double> ln_;     // ln(density) at the nodes, for MonotoneCubic only
     std::vector<double> slope_;  // d ln(density) / d altitude at the nodes, for MonotoneCubic only
 };

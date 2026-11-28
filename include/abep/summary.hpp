@@ -29,6 +29,8 @@ struct DecayResult {
     bool decayed = false;           // the altitude reached the decay altitude within the time allowed
     double time_s = 0.0;            // how long that took; if it did not happen, how long was simulated
     double final_altitude_m = 0.0;  // above the ellipsoid, at the end of the run
+    // The satellite was above the density table's top, where the model has no air: not decayed, and no decay time to give.
+    bool above_table = false;
 };
 
 // The time for the satellite to fall from its initial orbit to `decay_altitude_m` (above the ellipsoid) with the thruster
@@ -38,7 +40,8 @@ struct DecayResult {
 // A decay altitude of 0 (the default), or one below the density table, means the lower edge of the table, where the run has to
 // stop anyway because there is no density below it; there a satellite falls several km in a step, so `final_altitude_m` is the
 // altitude at the start of the last step, and can be that much above the edge. If the satellite is still above the decay altitude
-// after `max_duration_s`, `decayed` is false and `time_s` is `max_duration_s`.
+// after `max_duration_s`, `decayed` is false and `time_s` is `max_duration_s`. A satellite that is, or climbs, above the table's
+// top has not come down: `decayed` is false, `above_table` true and `time_s` the time simulated until then (finding 31).
 inline DecayResult time_to_decay(const Satellite& sat, const Scenario& scenario, const DensityTable& atmosphere,
                                  double decay_altitude_m = 0.0, double max_duration_s = 10.0 * kSecondsPerYear) {
     if (!(std::isfinite(decay_altitude_m) && decay_altitude_m >= 0.0)) {
@@ -54,7 +57,8 @@ inline DecayResult time_to_decay(const Satellite& sat, const Scenario& scenario,
     sc.stop_below_altitude_m = std::max(decay_altitude_m, atmosphere.min_altitude_m());
     const MissionResult run = run_mission(sat, sc, ControllerConfig{}, atmosphere);
     DecayResult out;
-    out.decayed = run.end_reason != EndReason::Completed;
+    out.above_table = run.end_reason == EndReason::AltitudeOutOfRange && run.left_through_top;
+    out.decayed = run.end_reason != EndReason::Completed && !out.above_table;
     out.time_s = run.elapsed_s;
     out.final_altitude_m = altitude_above_ellipsoid(run.final_state.r);
     return out;

@@ -54,6 +54,7 @@ void runCsvTests();
 void runDragTests();
 void runEclipseTests();
 void runFlightTests();
+void runLifetimeTests();
 void runMissionTests();
 void runOrbitTests();
 void runPowerTests();

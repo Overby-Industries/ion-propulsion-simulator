@@ -58,6 +58,19 @@ func _run() -> void:
 	check(view.info_text().contains("%.2f km" % t.value_at("altitude_km", middle)), "the panel shows the altitude of that moment")
 	check(view.info_text().contains("thrust duty") and view.info_text().contains("decay with the thruster off"), "and the summary of the whole run")
 
+	# The decay line says what happened: still up, above the model's air, or down (finding 31).
+	var kept: Dictionary = view.traj.summary.duplicate()
+	view.traj.summary["decayed"] = "0"
+	view.traj.summary["decay_above_table"] = "0"
+	view.traj.summary["decay_time_days"] = "3000"
+	check(view.info_text().contains("decay with the thruster off  not in 3000 days"), "a satellite still up is given no decay time")
+	view.traj.summary["decay_above_table"] = "1"
+	check(view.info_text().contains("decay with the thruster off  none: above the model's air"), "nor is one above the model's air")
+	view.traj.summary["decayed"] = "1"
+	view.traj.summary["decay_above_table"] = "0"
+	check(view.info_text().contains("decay with the thruster off  3000.0 days"), "and one that came down is given its time")
+	view.traj.summary = kept
+
 	# The Earth turns at the model's rate, from the start; switched off it stays.
 	view.set_time(5000.0)
 	check(near(view.earth_angle(), view.EARTH_ROTATION * 5000.0, 1.0e-6), "the Earth has turned at 7.292115e-5 rad/s")

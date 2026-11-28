@@ -49,6 +49,23 @@ inline const DensityTable& atmosphere_table(AtmosphereChoice choice) {
     return standard;  // not reached
 }
 
+// The same table with the exponential tail above its top (DensityTable::with_exponential_tail), which eccentric orbits fly.
+inline const DensityTable& atmosphere_table_with_tail(AtmosphereChoice choice) {
+    static const DensityTable standard = atmosphere_table(AtmosphereChoice::Standard1976).with_exponential_tail();
+    static const DensityTable low = atmosphere_table(AtmosphereChoice::EcssLow).with_exponential_tail();
+    static const DensityTable moderate = atmosphere_table(AtmosphereChoice::EcssModerate).with_exponential_tail();
+    static const DensityTable high = atmosphere_table(AtmosphereChoice::EcssHigh).with_exponential_tail();
+    static const DensityTable high_short_term = atmosphere_table(AtmosphereChoice::EcssHighShortTerm).with_exponential_tail();
+    switch (choice) {
+        case AtmosphereChoice::Standard1976: return standard;
+        case AtmosphereChoice::EcssLow: return low;
+        case AtmosphereChoice::EcssModerate: return moderate;
+        case AtmosphereChoice::EcssHigh: return high;
+        case AtmosphereChoice::EcssHighShortTerm: return high_short_term;
+    }
+    return standard;  // not reached
+}
+
 inline const char* atmosphere_name(AtmosphereChoice choice) {
     switch (choice) {
         case AtmosphereChoice::Standard1976: return "1976 US Standard Atmosphere";
@@ -73,18 +90,25 @@ inline FullRun simulate(const RunSettings& settings, const DensityTable& atmosph
     out.run = run_mission(sat, sc, out.mission.controller, atmosphere);
     out.decay = time_to_decay(sat, sc, atmosphere, units::km_to_m(settings.decay_altitude_km),
                               settings.decay_max_years * kSecondsPerYear);
-    try {
-        out.hold = power_to_hold_altitude(sat, sc, atmosphere);
-        out.have_hold = true;
-    } catch (const std::invalid_argument& e) {
-        out.hold_note = e.what();  // the inputs were checked by make_mission, so this is the one-orbit case
+    if (settings.apogee_altitude_km > 0.0 && settings.apogee_altitude_km > settings.altitude_km) {
+        // One power held round an eccentric orbit would not keep its shape: drag acts mostly at the perigee.
+        out.hold_note = "it is computed for a circular orbit only, and this one is eccentric";
+    } else {
+        try {
+            out.hold = power_to_hold_altitude(sat, sc, atmosphere);
+            out.have_hold = true;
+        } catch (const std::invalid_argument& e) {
+            out.hold_note = e.what();  // the inputs were checked by make_mission, so this is the one-orbit case
+        }
     }
     return out;
 }
 
-// The same, in the atmosphere that the `atmosphere` setting names (0: the 1976 standard, 1 to 4: ECSS-E-ST-10-04C).
+// The same, in the atmosphere that the `atmosphere` setting names (0: the 1976 standard, 1 to 4: ECSS-E-ST-10-04C). An orbit
+// with an apogee given flies that atmosphere with its exponential tail above the top; a circular one ends where the table does.
 inline FullRun simulate(const RunSettings& settings) {
-    return simulate(settings, atmosphere_table(atmosphere_choice(settings.atmosphere)));
+    const AtmosphereChoice choice = atmosphere_choice(settings.atmosphere);
+    return simulate(settings, settings.apogee_altitude_km > 0.0 ? atmosphere_table_with_tail(choice) : atmosphere_table(choice));
 }
 
 // The rows of summary.csv: the totals of the run, the time to decay, and the power to hold the altitude if there is one.

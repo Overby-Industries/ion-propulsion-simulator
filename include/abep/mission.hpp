@@ -130,6 +130,8 @@ struct MissionResult {
     std::array<double, kModeCount> seconds_in_mode{};  // indexed by static_cast<std::size_t>(Mode)
     double elapsed_s = 0.0;
     EndReason end_reason = EndReason::Completed;
+    // With AltitudeOutOfRange: the satellite was above the table's top, not below its bottom. It did not come down.
+    bool left_through_top = false;
     State final_state{};
     double final_battery_wh = 0.0;
     double final_temperature_k = 0.0;
@@ -234,6 +236,7 @@ inline MissionResult run_mission(const Satellite& sat, const Scenario& sc, const
             density = atmosphere.density(altitude_m);
         } catch (const std::out_of_range&) {
             out.end_reason = EndReason::AltitudeOutOfRange;
+            out.left_through_top = altitude_m > atmosphere.max_altitude_m();
             break;
         }
         const double relative_speed = norm(velocity_relative_to_air(state, sc.corotating_atmosphere));
@@ -264,9 +267,11 @@ inline MissionResult run_mission(const Satellite& sat, const Scenario& sc, const
 
         // 4. Move.
         const double thrust_n = thrust.thrust_n;
+        double stage_altitude_m = altitude_m;  // of the last stage looked up: if that fails, it says which end of the table
         const auto acceleration = [&](double, const State& st) {
             Vec3 a = gravity_acceleration(st.r, sc.include_j2);
-            const double air = atmosphere.density(altitude_above_ellipsoid(st.r));
+            stage_altitude_m = altitude_above_ellipsoid(st.r);
+            const double air = atmosphere.density(stage_altitude_m);
             a = a + drag_acceleration(st, air, sat.drag_coefficient, sat.frontal_area_m2, sat.mass_kg, sc.corotating_atmosphere);
             if (thrust_n > 0.0) a = a + (thrust_n / (sat.mass_kg * norm(st.v))) * st.v;
             return a;
@@ -276,6 +281,7 @@ inline MissionResult run_mission(const Satellite& sat, const Scenario& sc, const
             next = rk4_step(state, t_s, h_s, acceleration);
         } catch (const std::out_of_range&) {
             out.end_reason = EndReason::AltitudeOutOfRange;
+            out.left_through_top = stage_altitude_m > atmosphere.max_altitude_m();
             break;
         }
 
